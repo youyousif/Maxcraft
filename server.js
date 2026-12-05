@@ -1,3 +1,4 @@
+
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -5,65 +6,58 @@ const { Server } = require("socket.io");
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-const PORT = process.env.PORT || 3000;
 
 app.use(express.static("public"));
 
-const players = new Map();
-const clean = (s, max = 18) => String(s || "").replace(/[<>]/g, "").trim().slice(0, max);
+const players = {};
 
-io.on("connection", socket => {
-  socket.on("join", rawName => {
-    const name = clean(rawName, 18) || "Player";
-    players.set(socket.id, {
-      id: socket.id, name, x: Math.random() * 5 - 2.5, z: Math.random() * 5 - 2.5,
-      color: ["#37b8ff", "#ffb347", "#8be28b", "#d69cff"][Math.floor(Math.random()*4)],
-      hp: 100
-    });
-    socket.emit("welcome", { id: socket.id });
-    io.emit("players", [...players.values()]);
-    io.emit("chat", { name: "SERVER", text: `${name} joined the server`, system: true });
-  });
+io.on("connection", (socket) => {
+  players[socket.id] = {
+    id: socket.id,
+    name: "Player",
+    x: 0,
+    z: 0
+  };
 
-  socket.on("move", data => {
-    const p = players.get(socket.id);
-    if (!p || !data) return;
-    p.x = Math.max(-22, Math.min(22, Number(data.x) || 0));
-    p.z = Math.max(-22, Math.min(22, Number(data.z) || 0));
-    io.emit("playerMoved", { id: socket.id, x: p.x, z: p.z });
-  });
+  socket.emit("welcome", socket.id);
+  io.emit("players", Object.values(players));
 
-  socket.on("chat", raw => {
-    const p = players.get(socket.id);
-    const text = clean(raw, 180);
-    if (p && text) io.emit("chat", { name: p.name, text });
-  });
-
-  socket.on("attack", data => {
-    const p = players.get(socket.id);
-    if (!p) return;
-    const target = players.get(clean(data && data.target, 80));
-    if (!target || target.id === p.id) return;
-    target.hp = Math.max(0, target.hp - 10);
-    io.emit("hit", { attacker: p.name, targetId: target.id, targetName: target.name, hp: target.hp, weapon: clean(data.weapon, 12) });
-    if (target.hp === 0) {
-      target.hp = 100;
-      io.emit("chat", { name: "SERVER", text: `${target.name} was respawned`, system: true });
+  socket.on("join", (name) => {
+    if (typeof name === "string") {
+      players[socket.id].name = name.slice(0, 16);
+      io.emit("players", Object.values(players));
     }
-    io.emit("players", [...players.values()]);
   });
 
-  // WebRTC voice signaling: audio itself is peer-to-peer, server only relays setup messages.
-  socket.on("voiceOffer", data => io.to(data.to).emit("voiceOffer", { from: socket.id, offer: data.offer }));
-  socket.on("voiceAnswer", data => io.to(data.to).emit("voiceAnswer", { from: socket.id, answer: data.answer }));
-  socket.on("voiceIce", data => io.to(data.to).emit("voiceIce", { from: socket.id, candidate: data.candidate }));
+  socket.on("move", (position) => {
+    if (!position) return;
+
+    const x = Number(position.x);
+    const z = Number(position.z);
+
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+
+    players[socket.id].x = Math.max(-500, Math.min(500, x));
+    players[socket.id].z = Math.max(-500, Math.min(500, z));
+
+    socket.broadcast.emit("playerMoved", players[socket.id]);
+  });
+
+  socket.on("chat", (message) => {
+    if (typeof message !== "string") return;
+    io.emit("chat", {
+      name: players[socket.id].name,
+      message: message.slice(0, 200)
+    });
+  });
 
   socket.on("disconnect", () => {
-    const p = players.get(socket.id);
-    if (p) io.emit("chat", { name: "SERVER", text: `${p.name} left the server`, system: true });
-    players.delete(socket.id);
-    io.emit("players", [...players.values()]);
+    delete players[socket.id];
+    io.emit("players", Object.values(players));
   });
 });
 
-server.listen(PORT, () => console.log(`VoxelCraft starter running on ${PORT}`));
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("GGMAXCRAFT is running on port " + PORT);
+});
