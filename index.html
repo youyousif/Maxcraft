@@ -1,20 +1,47 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
   <title>GGMAXCRAFT</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="menu">
+
+  <div id="top">
     <h1>GGMAXCRAFT</h1>
-    <p>Multiplayer Block World</p>
     <div id="players">Players: 0</div>
+    <div id="health">Health: 100</div>
+    <div id="weaponName">Weapon: Sword</div>
+  </div>
+
+  <div id="weapons">
+    <button onclick="selectWeapon('Sword')">⚔️ Sword</button>
+    <button onclick="selectWeapon('Axe')">🪓 Axe</button>
+    <button onclick="selectWeapon('Mace')">🔨 Mace</button>
+    <button onclick="selectWeapon('Spear')">🔱 Spear</button>
+    <button onclick="selectWeapon('Trident')">🔱 Trident</button>
+    <button onclick="selectWeapon('Bow')">🏹 Bow</button>
+    <button onclick="selectWeapon('Shield')">🛡️ Shield</button>
+    <button onclick="attack()">ATTACK</button>
+  </div>
+
+  <div id="mobileControls">
+    <button id="up">▲</button>
+    <div>
+      <button id="left">◀</button>
+      <button id="down">▼</button>
+      <button id="right">▶</button>
+    </div>
+  </div>
+
+  <div id="chatPanel">
     <div id="chat"></div>
-    <input id="message" placeholder="Write a message">
-    <button onclick="sendChat()">Send</button>
+    <div id="chatInput">
+      <input id="message" placeholder="Write a message">
+      <button onclick="sendChat()">Send</button>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -22,11 +49,3 @@
   <script src="client.js"></script>
 </body>
 </html>
-<div id="mobileControls">
-  <button id="up">▲</button>
-  <div>
-    <button id="left">◀</button>
-    <button id="down">▼</button>
-    <button id="right">▶</button>
-  </div>
-</div>
